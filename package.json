@@ -1,0 +1,46 @@
+{
+  "name": "prompt-render-canon",
+  "version": "0.1.0",
+  "description": "Canonical rendering and stable fingerprints for versioned prompts. Key order is canonicalised so the same payload gets the same id; bytes are never normalised, so CRLF and NFD keep the ids they earned.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nradawg/prompt-render-canon.git"
+  },
+  "scripts": {
+    "build": "tsc",
+    "prepack": "npm run build",
+    "test": "vitest run"
+  },
+  "keywords": [
+    "prompt",
+    "canonicalization",
+    "fingerprint",
+    "determinism",
+    "unicode",
+    "llm"
+  ],
+  "author": "Nick Raddon",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.2",
+    "typescript": "^5.5.0",
+    "vitest": "^2.0.0"
+  }
+}
