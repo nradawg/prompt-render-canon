@@ -82,3 +82,12 @@ export {
   type Template,
   type TemplateInput,
 } from './render.js';
+
+export {
+  compareRequests,
+  fingerprintRequest,
+  type RequestComparison,
+  type RequestFingerprint,
+  type RequestSegment,
+  type RequestSegmentKind,
+} from './request.js';
