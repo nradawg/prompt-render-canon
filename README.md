@@ -120,6 +120,8 @@ npx prompt-render-canon compare turn-1.json turn-2.json   # exit 1 unless identi
 npx prompt-render-canon canonical request.json > body.json
 ```
 
+From a checkout, `npm run build` and then `node dist/bin.js compare turn-1.json turn-2.json` is the same command.
+
 Record the request bodies from an eval or an agent run, compare each to the one before it, and a timestamp in the system prompt or a reshuffled tool list fails the build with the block named instead of surfacing later as a bill. Exit codes are 0 for ok, 1 when the prefix was not preserved, and 2 when the input was refused.
 
 ## Refusals
