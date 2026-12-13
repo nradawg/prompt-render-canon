@@ -11,6 +11,9 @@
       "default": "./dist/index.js"
     }
   },
+  "bin": {
+    "prompt-render-canon": "./dist/bin.js"
+  },
   "files": [
     "dist",
     "README.md",

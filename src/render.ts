@@ -359,7 +359,15 @@ export function render(
         'badTemplate',
       );
     }
-    bindings[segment.name] = value;
+    // Defined, not assigned. `bindings['__proto__'] = value` would run the
+    // inherited setter and store nothing, so a payload parsed from JSON
+    // with that key would drop out of the prompt id.
+    Object.defineProperty(bindings, segment.name, {
+      value,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
     pieces.push(text);
   }
 

@@ -83,6 +83,47 @@ comparePrompts(before, after);
 
 The ids stay apart, because the token streams are apart. What you get is `renderCauses: ['lineEndings']` on a diff nobody made, which points at an editor setting rather than at the prompt.
 
+## Whole requests, and where the cached prefix ends
+
+`render` covers one templated string. What reaches the provider is a request: tool definitions, a system prompt and a list of messages. A prefix cache matches that request from the front and stops at the first block that differs, and everything after that block is paid for again. So one id for the whole request answers the wrong question. Two turns of the same conversation are supposed to differ, at the end.
+
+`fingerprintRequest` takes the body you already have, an Anthropic Messages request or an OpenAI chat completions request, and gives every block a cumulative id in the order the cache reads them: tools, then system, then messages.
+
+```ts
+import { fingerprintRequest, compareRequests } from 'prompt-render-canon';
+
+const before = fingerprintRequest(lastRequest);
+const after = fingerprintRequest(nextRequest);
+
+after.segments.map((s) => s.path);
+// ['tools[0]', 'system[0]', 'system[1]', 'messages[0]', 'messages[1]']
+
+compareRequests(before, after);
+// { relation: 'diverges', divergesAt: 'system[1]', causes: ['lineEndings'],
+//   sharedSegments: 2, lastSharedBreakpoint: null,
+//   keyOrderOnly: [], changedParams: [], modelChanged: false }
+```
+
+`relation` is the gate. `extends` is what the next turn of a conversation should be: every earlier block intact, new ones appended. `diverges` names the first block that changed, down to the content block (`messages[4].content[1]`), and `causes` says whether somebody edited it (`content`) or an editor did (`lineEndings`, `unicodeNormalization`, `invisibleCharacters`). `lastSharedBreakpoint` is the last surviving block that sets `cache_control`, which is the furthest point an explicit Anthropic breakpoint can still be read back from.
+
+The same rule holds as everywhere else in the module. A tool schema rebuilt in a different key order keeps its id. A system prompt saved with CRLF does not. And because unstable key order is itself a way to miss a cache, since a body serialised from an unordered map is different bytes on every run, the mismatch is reported rather than hidden: `keyOrderOnly` lists the blocks whose data agrees and whose serialisation does not, and `fingerprint.canonicalBody` is the request as JSON with keys in code point order, ready to send in its place.
+
+The model seeds the chain, so two models never share a prefix id. Everything that is not `model`, `tools`, `system` or `messages` stays out of the prefix and is reported by name in `changedParams`. That list is worth reading: on Anthropic a changed `tool_choice` or thinking setting invalidates the cached messages even when every block matches.
+
+### In CI
+
+The same two functions run from the command line, JSON in and JSON out:
+
+```bash
+npx prompt-render-canon fingerprint request.json
+npx prompt-render-canon compare turn-1.json turn-2.json   # exit 1 unless identical or extends
+npx prompt-render-canon canonical request.json > body.json
+```
+
+From a checkout, `npm run build` and then `node dist/bin.js compare turn-1.json turn-2.json` is the same command.
+
+Record the request bodies from an eval or an agent run, compare each to the one before it, and a timestamp in the system prompt or a reshuffled tool list fails the build with the block named instead of surfacing later as a bill. Exit codes are 0 for ok, 1 when the prefix was not preserved, and 2 when the input was refused.
+
 ## Refusals
 
 The module refuses input that has more than one reading rather than picking one. Every refusal below is a case where two distinct inputs would otherwise reach one id:
@@ -128,13 +169,15 @@ key to the same form the template uses.
 
 **Numbers render in shortest round-trip form.** `10.0` renders as `10`, not `10.00`. Pass a string when the formatting is part of the prompt.
 
+**Request fingerprints model the cache, they do not query it.** The block order is the one Anthropic documents; OpenAI does not document where tools sit in the prompt it builds, so they are placed first, which is the conservative reading. Minimum cacheable lengths, expiry and breakpoint limits are the provider's business and are not modelled. A string `system` and the same text as a one-element array are different shapes and get different ids. The authority on whether a cache was hit is still the usage block in the response.
+
 **Digests are SHA-256 over an encoding with no version byte.** Ids are stable within a major version of this package and are not promised across one.
 
 ## Test
 
 ```bash
 npm install
-npm test   # 146 tests: key order, framing, refusals, template parsing, diffs
+npm test   # 188 tests: key order, framing, refusals, template parsing, diffs, request prefixes, CLI
 ```
 
 ## License

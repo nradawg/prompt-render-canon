@@ -481,3 +481,21 @@ describe('the render report', () => {
     expect(Object.isFrozen(render(template('x'), {}))).toBe(true);
   });
 });
+
+describe('a payload key named __proto__', () => {
+  // JSON.parse creates `__proto__` as an ordinary own property, so this is
+  // what a payload read from a file or a queue looks like.
+  const tpl = template('{{__proto__}}');
+  const left = render(tpl, JSON.parse('{"__proto__":"x"}') as Record<string, unknown>);
+  const right = render(tpl, JSON.parse('{"__proto__":"y"}') as Record<string, unknown>);
+
+  it('is kept in the bindings', () => {
+    expect(left.text).toBe('x');
+    expect(Object.keys(left.bindings)).toEqual(['__proto__']);
+  });
+
+  it('does not let two prompts share one prompt id', () => {
+    expect(left.promptId).not.toBe(right.promptId);
+    expect(comparePrompts(left, right).changedVariables).toEqual(['__proto__']);
+  });
+});
